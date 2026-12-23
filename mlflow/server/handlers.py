@@ -4360,6 +4360,7 @@ def _graphql():
 
     from mlflow.server.graphql.graphql_no_batching import check_query_safety
     from mlflow.server.graphql.graphql_schema_extensions import schema
+    from mlflow.server.graphql.graphql_utils import MIDDLEWARE_CONTEXT_KEY
 
     # Extracting the query, variables, and operationName from the request
     request_json = _get_request_json()
@@ -4374,12 +4375,12 @@ def _graphql():
         # Get auth middleware if basic-auth is enabled
         middleware = _get_graphql_auth_middleware()
 
-        # Executing the GraphQL query using the Graphene schema
-        result = schema.execute(
+        # Executing the GraphQL query using the Strawberry schema
+        result = schema.execute_sync(
             query,
-            variables=variables,
+            variable_values=variables,
             operation_name=operation_name,
-            middleware=middleware,
+            context_value={MIDDLEWARE_CONTEXT_KEY: middleware},
         )
 
     # Convert execution result into json.

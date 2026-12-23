@@ -72,9 +72,11 @@ matplotlib:
   pip_release: matplotlib
   max_major_version: 3
 
-graphene:
-  pip_release: graphene
-  max_major_version: 3
+strawberry-graphql:
+  pip_release: strawberry-graphql
+  # Older versions fail to parse enum values passed in variables with graphql-core >= 3.2.14
+  minimum: "0.319.0"
+  max_major_version: 0
 
 huey:
   pip_release: huey

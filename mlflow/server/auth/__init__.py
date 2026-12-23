@@ -9481,7 +9481,7 @@ def _graphql_can_read_model(model_name: str, username: str) -> bool:
 
 class GraphQLAuthorizationMiddleware:
     """
-    Graphene middleware that enforces per-object authorization for GraphQL queries.
+    GraphQL middleware that enforces per-object authorization for GraphQL queries.
 
     This middleware checks user permissions before resolving protected fields.
     It integrates with MLflow's basic-auth permission system.
@@ -9660,7 +9660,8 @@ def get_graphql_authorization_middleware():
 
     Returns:
         A list containing the middleware instance if auth is enabled,
-        empty list otherwise. Suitable for passing to schema.execute(middleware=...).
+        empty list otherwise. Suitable for passing to the schema in the execution context,
+        where ``MiddlewareExtension`` picks it up.
     """
     if not is_auth_enabled():
         return []

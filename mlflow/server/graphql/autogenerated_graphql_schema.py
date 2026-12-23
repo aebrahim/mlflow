@@ -1,37 +1,46 @@
 # GENERATED FILE. PLEASE DON'T MODIFY.
 # Run uv run ./dev/proto_to_graphql/code_generator.py to regenerate.
-import graphene
+from enum import Enum
+from typing import Annotated
+
+import strawberry
+
 import mlflow
 from mlflow.server.graphql.graphql_custom_scalars import LongString
 from mlflow.server.graphql.graphql_errors import ApiError
+from mlflow.server.graphql.graphql_utils import MiddlewareExtension, input_to_dict
 from mlflow.utils.proto_json_utils import parse_dict
 
 
-class MlflowDeploymentJobConnectionState(graphene.Enum):
-    DEPLOYMENT_JOB_CONNECTION_STATE_UNSPECIFIED = 1
-    NOT_SET_UP = 2
-    CONNECTED = 3
-    NOT_FOUND = 4
-    REQUIRED_PARAMETERS_CHANGED = 5
+@strawberry.enum
+class MlflowDeploymentJobConnectionState(Enum):
+    DEPLOYMENT_JOB_CONNECTION_STATE_UNSPECIFIED = 0
+    NOT_SET_UP = 1
+    CONNECTED = 2
+    NOT_FOUND = 3
+    REQUIRED_PARAMETERS_CHANGED = 4
 
 
-class MlflowModelVersionDeploymentJobStateDeploymentJobRunState(graphene.Enum):
-    DEPLOYMENT_JOB_RUN_STATE_UNSPECIFIED = 1
-    NO_VALID_DEPLOYMENT_JOB_FOUND = 2
-    RUNNING = 3
-    SUCCEEDED = 4
-    FAILED = 5
-    PENDING = 6
-    APPROVAL = 7
+@strawberry.enum
+class MlflowModelVersionDeploymentJobStateDeploymentJobRunState(Enum):
+    DEPLOYMENT_JOB_RUN_STATE_UNSPECIFIED = 0
+    NO_VALID_DEPLOYMENT_JOB_FOUND = 1
+    RUNNING = 2
+    SUCCEEDED = 3
+    FAILED = 4
+    PENDING = 5
+    APPROVAL = 6
 
 
-class MlflowModelVersionStatus(graphene.Enum):
+@strawberry.enum
+class MlflowModelVersionStatus(Enum):
     PENDING_REGISTRATION = 1
     FAILED_REGISTRATION = 2
     READY = 3
 
 
-class MlflowRunStatus(graphene.Enum):
+@strawberry.enum
+class MlflowRunStatus(Enum):
     RUNNING = 1
     SCHEDULED = 2
     FINISHED = 3
@@ -39,317 +48,355 @@ class MlflowRunStatus(graphene.Enum):
     KILLED = 5
 
 
-class MlflowViewType(graphene.Enum):
+@strawberry.enum
+class MlflowViewType(Enum):
     ACTIVE_ONLY = 1
     DELETED_ONLY = 2
     ALL = 3
 
 
-class MlflowModelVersionDeploymentJobState(graphene.ObjectType):
-    job_id = graphene.String()
-    run_id = graphene.String()
-    job_state = graphene.Field(MlflowDeploymentJobConnectionState)
-    run_state = graphene.Field(MlflowModelVersionDeploymentJobStateDeploymentJobRunState)
-    current_task_name = graphene.String()
+@strawberry.type
+class MlflowModelVersionDeploymentJobState:
+    job_id: str | None
+    run_id: str | None
+    job_state: MlflowDeploymentJobConnectionState | None
+    run_state: MlflowModelVersionDeploymentJobStateDeploymentJobRunState | None
+    current_task_name: str | None
+
+
+@strawberry.type
+class MlflowModelMetric:
+    key: str | None
+    value: float | None
+    timestamp: LongString | None
+    step: LongString | None
+    dataset_name: str | None
+    dataset_digest: str | None
+    model_id: str | None
+    run_id: str | None
+
+
+@strawberry.type
+class MlflowModelParam:
+    name: str | None
+    value: str | None
+
+
+@strawberry.type
+class MlflowModelVersionTag:
+    key: str | None
+    value: str | None
+
+
+@strawberry.type
+class MlflowModelVersion:
+    name: str | None
+    version: str | None
+    creation_timestamp: LongString | None
+    last_updated_timestamp: LongString | None
+    user_id: str | None
+    current_stage: str | None
+    description: str | None
+    source: str | None
+    run_id: str | None
+    status: MlflowModelVersionStatus | None
+    status_message: str | None
+    tags: list[MlflowModelVersionTag] | None
+    run_link: str | None
+    aliases: list[str | None] | None
+    model_id: str | None
+    model_params: list[MlflowModelParam] | None
+    model_metrics: list[MlflowModelMetric] | None
+    deployment_job_state: MlflowModelVersionDeploymentJobState | None
+
+
+@strawberry.type
+class MlflowSearchModelVersionsResponse:
+    model_versions: list[MlflowModelVersion] | None
+    next_page_token: str | None
+    apiError: ApiError | None
 
 
-class MlflowModelMetric(graphene.ObjectType):
-    key = graphene.String()
-    value = graphene.Float()
-    timestamp = LongString()
-    step = LongString()
-    dataset_name = graphene.String()
-    dataset_digest = graphene.String()
-    model_id = graphene.String()
-    run_id = graphene.String()
+@strawberry.type
+class MlflowDatasetSummary:
+    experiment_id: str | None
+    name: str | None
+    digest: str | None
+    context: str | None
 
+
+@strawberry.type
+class MlflowSearchDatasetsResponse:
+    dataset_summaries: list[MlflowDatasetSummary] | None
+    apiError: ApiError | None
 
-class MlflowModelParam(graphene.ObjectType):
-    name = graphene.String()
-    value = graphene.String()
 
+@strawberry.type
+class MlflowMetricWithRunId:
+    key: str | None
+    value: float | None
+    timestamp: LongString | None
+    step: LongString | None
+    run_id: str | None
 
-class MlflowModelVersionTag(graphene.ObjectType):
-    key = graphene.String()
-    value = graphene.String()
 
+@strawberry.type
+class MlflowGetMetricHistoryBulkIntervalResponse:
+    metrics: list[MlflowMetricWithRunId] | None
+    apiError: ApiError | None
+
+
+@strawberry.type
+class MlflowFileInfo:
+    path: str | None
+    is_dir: bool | None
+    file_size: LongString | None
+
+
+@strawberry.type
+class MlflowListArtifactsResponse:
+    root_uri: str | None
+    files: list[MlflowFileInfo] | None
+    next_page_token: str | None
+    apiError: ApiError | None
 
-class MlflowModelVersion(graphene.ObjectType):
-    name = graphene.String()
-    version = graphene.String()
-    creation_timestamp = LongString()
-    last_updated_timestamp = LongString()
-    user_id = graphene.String()
-    current_stage = graphene.String()
-    description = graphene.String()
-    source = graphene.String()
-    run_id = graphene.String()
-    status = graphene.Field(MlflowModelVersionStatus)
-    status_message = graphene.String()
-    tags = graphene.List(graphene.NonNull(MlflowModelVersionTag))
-    run_link = graphene.String()
-    aliases = graphene.List(graphene.String)
-    model_id = graphene.String()
-    model_params = graphene.List(graphene.NonNull(MlflowModelParam))
-    model_metrics = graphene.List(graphene.NonNull(MlflowModelMetric))
-    deployment_job_state = graphene.Field(MlflowModelVersionDeploymentJobState)
 
+@strawberry.type
+class MlflowModelOutput:
+    model_id: str | None
+    step: LongString | None
 
-class MlflowSearchModelVersionsResponse(graphene.ObjectType):
-    model_versions = graphene.List(graphene.NonNull(MlflowModelVersion))
-    next_page_token = graphene.String()
-    apiError = graphene.Field(ApiError)
 
+@strawberry.type
+class MlflowRunOutputs:
+    model_outputs: list[MlflowModelOutput] | None
 
-class MlflowDatasetSummary(graphene.ObjectType):
-    experiment_id = graphene.String()
-    name = graphene.String()
-    digest = graphene.String()
-    context = graphene.String()
 
+@strawberry.type
+class MlflowModelInput:
+    model_id: str | None
 
-class MlflowSearchDatasetsResponse(graphene.ObjectType):
-    dataset_summaries = graphene.List(graphene.NonNull(MlflowDatasetSummary))
-    apiError = graphene.Field(ApiError)
 
+@strawberry.type
+class MlflowDataset:
+    name: str | None
+    digest: str | None
+    source_type: str | None
+    source: str | None
+    schema: str | None
+    profile: str | None
 
-class MlflowMetricWithRunId(graphene.ObjectType):
-    key = graphene.String()
-    value = graphene.Float()
-    timestamp = LongString()
-    step = LongString()
-    run_id = graphene.String()
 
+@strawberry.type
+class MlflowInputTag:
+    key: str | None
+    value: str | None
 
-class MlflowGetMetricHistoryBulkIntervalResponse(graphene.ObjectType):
-    metrics = graphene.List(graphene.NonNull(MlflowMetricWithRunId))
-    apiError = graphene.Field(ApiError)
 
+@strawberry.type
+class MlflowDatasetInput:
+    tags: list[MlflowInputTag] | None
+    dataset: MlflowDataset | None
 
-class MlflowFileInfo(graphene.ObjectType):
-    path = graphene.String()
-    is_dir = graphene.Boolean()
-    file_size = LongString()
 
+@strawberry.type
+class MlflowRunInputs:
+    dataset_inputs: list[MlflowDatasetInput] | None
+    model_inputs: list[MlflowModelInput] | None
 
-class MlflowListArtifactsResponse(graphene.ObjectType):
-    root_uri = graphene.String()
-    files = graphene.List(graphene.NonNull(MlflowFileInfo))
-    next_page_token = graphene.String()
-    apiError = graphene.Field(ApiError)
 
+@strawberry.type
+class MlflowRunTag:
+    key: str | None
+    value: str | None
 
-class MlflowModelOutput(graphene.ObjectType):
-    model_id = graphene.String()
-    step = LongString()
 
+@strawberry.type
+class MlflowParam:
+    key: str | None
+    value: str | None
 
-class MlflowRunOutputs(graphene.ObjectType):
-    model_outputs = graphene.List(graphene.NonNull(MlflowModelOutput))
 
+@strawberry.type
+class MlflowMetric:
+    key: str | None
+    value: float | None
+    timestamp: LongString | None
+    step: LongString | None
+    dataset_name: str | None
+    dataset_digest: str | None
+    model_id: str | None
+    run_id: str | None
 
-class MlflowModelInput(graphene.ObjectType):
-    model_id = graphene.String()
 
+@strawberry.type
+class MlflowRunData:
+    metrics: list[Annotated["MlflowMetricExtension", strawberry.lazy("mlflow.server.graphql.graphql_schema_extensions")]] | None
+    params: list[MlflowParam] | None
+    tags: list[MlflowRunTag] | None
 
-class MlflowDataset(graphene.ObjectType):
-    name = graphene.String()
-    digest = graphene.String()
-    source_type = graphene.String()
-    source = graphene.String()
-    schema = graphene.String()
-    profile = graphene.String()
 
+@strawberry.type
+class MlflowRunInfo:
+    run_id: str | None
+    run_uuid: str | None
+    run_name: str | None
+    experiment_id: str | None
+    user_id: str | None
+    status: MlflowRunStatus | None
+    start_time: LongString | None
+    end_time: LongString | None
+    artifact_uri: str | None
+    lifecycle_stage: str | None
 
-class MlflowInputTag(graphene.ObjectType):
-    key = graphene.String()
-    value = graphene.String()
 
+@strawberry.type
+class MlflowRun:
+    info: MlflowRunInfo | None
+    data: MlflowRunData | None
+    inputs: MlflowRunInputs | None
+    outputs: MlflowRunOutputs | None
 
-class MlflowDatasetInput(graphene.ObjectType):
-    tags = graphene.List(graphene.NonNull(MlflowInputTag))
-    dataset = graphene.Field(MlflowDataset)
 
+@strawberry.type
+class MlflowSearchRunsResponse:
+    runs: list[Annotated["MlflowRunExtension", strawberry.lazy("mlflow.server.graphql.graphql_schema_extensions")]] | None
+    next_page_token: str | None
+    apiError: ApiError | None
 
-class MlflowRunInputs(graphene.ObjectType):
-    dataset_inputs = graphene.List(graphene.NonNull(MlflowDatasetInput))
-    model_inputs = graphene.List(graphene.NonNull(MlflowModelInput))
 
+@strawberry.type
+class MlflowGetRunResponse:
+    run: Annotated["MlflowRunExtension", strawberry.lazy("mlflow.server.graphql.graphql_schema_extensions")] | None
+    apiError: ApiError | None
 
-class MlflowRunTag(graphene.ObjectType):
-    key = graphene.String()
-    value = graphene.String()
 
+@strawberry.type
+class MlflowExperimentTag:
+    key: str | None
+    value: str | None
 
-class MlflowParam(graphene.ObjectType):
-    key = graphene.String()
-    value = graphene.String()
 
+@strawberry.type
+class MlflowExperiment:
+    experiment_id: str | None
+    name: str | None
+    artifact_location: str | None
+    lifecycle_stage: str | None
+    last_update_time: LongString | None
+    creation_time: LongString | None
+    tags: list[MlflowExperimentTag] | None
+    effective_trace_archival_retention: str | None
+    workspace: str | None
 
-class MlflowMetric(graphene.ObjectType):
-    key = graphene.String()
-    value = graphene.Float()
-    timestamp = LongString()
-    step = LongString()
-    dataset_name = graphene.String()
-    dataset_digest = graphene.String()
-    model_id = graphene.String()
-    run_id = graphene.String()
 
+@strawberry.type
+class MlflowGetExperimentResponse:
+    experiment: MlflowExperiment | None
+    apiError: ApiError | None
 
-class MlflowRunData(graphene.ObjectType):
-    metrics = graphene.List(graphene.NonNull('mlflow.server.graphql.graphql_schema_extensions.MlflowMetricExtension'))
-    params = graphene.List(graphene.NonNull(MlflowParam))
-    tags = graphene.List(graphene.NonNull(MlflowRunTag))
 
+@strawberry.input
+class MlflowSearchModelVersionsInput:
+    filter: str | None = None
+    max_results: LongString | None = None
+    order_by: list[str | None] | None = None
+    page_token: str | None = None
 
-class MlflowRunInfo(graphene.ObjectType):
-    run_id = graphene.String()
-    run_uuid = graphene.String()
-    run_name = graphene.String()
-    experiment_id = graphene.String()
-    user_id = graphene.String()
-    status = graphene.Field(MlflowRunStatus)
-    start_time = LongString()
-    end_time = LongString()
-    artifact_uri = graphene.String()
-    lifecycle_stage = graphene.String()
 
+@strawberry.input
+class MlflowSearchDatasetsInput:
+    experiment_ids: list[str | None] | None = None
 
-class MlflowRun(graphene.ObjectType):
-    info = graphene.Field(MlflowRunInfo)
-    data = graphene.Field(MlflowRunData)
-    inputs = graphene.Field(MlflowRunInputs)
-    outputs = graphene.Field(MlflowRunOutputs)
 
+@strawberry.input
+class MlflowGetMetricHistoryBulkIntervalInput:
+    run_ids: list[str | None] | None = None
+    metric_key: str | None = None
+    start_step: int | None = None
+    end_step: int | None = None
+    max_results: int | None = None
 
-class MlflowSearchRunsResponse(graphene.ObjectType):
-    runs = graphene.List(graphene.NonNull('mlflow.server.graphql.graphql_schema_extensions.MlflowRunExtension'))
-    next_page_token = graphene.String()
-    apiError = graphene.Field(ApiError)
 
+@strawberry.input
+class MlflowListArtifactsInput:
+    run_id: str | None = None
+    run_uuid: str | None = None
+    path: str | None = None
+    page_token: str | None = None
 
-class MlflowGetRunResponse(graphene.ObjectType):
-    run = graphene.Field('mlflow.server.graphql.graphql_schema_extensions.MlflowRunExtension')
-    apiError = graphene.Field(ApiError)
 
+@strawberry.input
+class MlflowSearchRunsInput:
+    experiment_ids: list[str | None] | None = None
+    filter: str | None = None
+    run_view_type: MlflowViewType | None = None
+    max_results: int | None = None
+    order_by: list[str | None] | None = None
+    page_token: str | None = None
 
-class MlflowExperimentTag(graphene.ObjectType):
-    key = graphene.String()
-    value = graphene.String()
 
+@strawberry.input
+class MlflowGetRunInput:
+    run_id: str | None = None
+    run_uuid: str | None = None
 
-class MlflowExperiment(graphene.ObjectType):
-    experiment_id = graphene.String()
-    name = graphene.String()
-    artifact_location = graphene.String()
-    lifecycle_stage = graphene.String()
-    last_update_time = LongString()
-    creation_time = LongString()
-    tags = graphene.List(graphene.NonNull(MlflowExperimentTag))
-    effective_trace_archival_retention = graphene.String()
-    workspace = graphene.String()
 
+@strawberry.input
+class MlflowGetExperimentInput:
+    experiment_id: str | None = None
 
-class MlflowGetExperimentResponse(graphene.ObjectType):
-    experiment = graphene.Field(MlflowExperiment)
-    apiError = graphene.Field(ApiError)
 
-
-class MlflowSearchModelVersionsInput(graphene.InputObjectType):
-    filter = graphene.String()
-    max_results = LongString()
-    order_by = graphene.List(graphene.String)
-    page_token = graphene.String()
-
-
-class MlflowSearchDatasetsInput(graphene.InputObjectType):
-    experiment_ids = graphene.List(graphene.String)
-
-
-class MlflowGetMetricHistoryBulkIntervalInput(graphene.InputObjectType):
-    run_ids = graphene.List(graphene.String)
-    metric_key = graphene.String()
-    start_step = graphene.Int()
-    end_step = graphene.Int()
-    max_results = graphene.Int()
-
-
-class MlflowListArtifactsInput(graphene.InputObjectType):
-    run_id = graphene.String()
-    run_uuid = graphene.String()
-    path = graphene.String()
-    page_token = graphene.String()
-
-
-class MlflowSearchRunsInput(graphene.InputObjectType):
-    experiment_ids = graphene.List(graphene.String)
-    filter = graphene.String()
-    run_view_type = graphene.Field(MlflowViewType)
-    max_results = graphene.Int()
-    order_by = graphene.List(graphene.String)
-    page_token = graphene.String()
-
-
-class MlflowGetRunInput(graphene.InputObjectType):
-    run_id = graphene.String()
-    run_uuid = graphene.String()
-
-
-class MlflowGetExperimentInput(graphene.InputObjectType):
-    experiment_id = graphene.String()
-
-
-class QueryType(graphene.ObjectType):
-    mlflow_get_experiment = graphene.Field(MlflowGetExperimentResponse, input=MlflowGetExperimentInput())
-    mlflow_get_metric_history_bulk_interval = graphene.Field(MlflowGetMetricHistoryBulkIntervalResponse, input=MlflowGetMetricHistoryBulkIntervalInput())
-    mlflow_get_run = graphene.Field(MlflowGetRunResponse, input=MlflowGetRunInput())
-    mlflow_list_artifacts = graphene.Field(MlflowListArtifactsResponse, input=MlflowListArtifactsInput())
-    mlflow_search_model_versions = graphene.Field(MlflowSearchModelVersionsResponse, input=MlflowSearchModelVersionsInput())
-
-    def resolve_mlflow_get_experiment(self, info, input):
-        input_dict = vars(input)
+@strawberry.type
+class QueryType:
+    @strawberry.field(extensions=[MiddlewareExtension()])
+    def mlflow_get_experiment(self, input: MlflowGetExperimentInput | None = None) -> MlflowGetExperimentResponse | None:
+        input_dict = input_to_dict(input)
         request_message = mlflow.protos.service_pb2.GetExperiment()
         parse_dict(input_dict, request_message)
         return mlflow.server.handlers.get_experiment_impl(request_message)
 
-    def resolve_mlflow_get_metric_history_bulk_interval(self, info, input):
-        input_dict = vars(input)
+    @strawberry.field(extensions=[MiddlewareExtension()])
+    def mlflow_get_metric_history_bulk_interval(self, input: MlflowGetMetricHistoryBulkIntervalInput | None = None) -> MlflowGetMetricHistoryBulkIntervalResponse | None:
+        input_dict = input_to_dict(input)
         request_message = mlflow.protos.service_pb2.GetMetricHistoryBulkInterval()
         parse_dict(input_dict, request_message)
         return mlflow.server.handlers.get_metric_history_bulk_interval_impl(request_message)
 
-    def resolve_mlflow_get_run(self, info, input):
-        input_dict = vars(input)
+    @strawberry.field(extensions=[MiddlewareExtension()])
+    def mlflow_get_run(self, input: MlflowGetRunInput | None = None) -> MlflowGetRunResponse | None:
+        input_dict = input_to_dict(input)
         request_message = mlflow.protos.service_pb2.GetRun()
         parse_dict(input_dict, request_message)
         return mlflow.server.handlers.get_run_impl(request_message)
 
-    def resolve_mlflow_list_artifacts(self, info, input):
-        input_dict = vars(input)
+    @strawberry.field(extensions=[MiddlewareExtension()])
+    def mlflow_list_artifacts(self, input: MlflowListArtifactsInput | None = None) -> MlflowListArtifactsResponse | None:
+        input_dict = input_to_dict(input)
         request_message = mlflow.protos.service_pb2.ListArtifacts()
         parse_dict(input_dict, request_message)
         return mlflow.server.handlers.list_artifacts_impl(request_message)
 
-    def resolve_mlflow_search_model_versions(self, info, input):
-        input_dict = vars(input)
+    @strawberry.field(extensions=[MiddlewareExtension()])
+    def mlflow_search_model_versions(self, input: MlflowSearchModelVersionsInput | None = None) -> MlflowSearchModelVersionsResponse | None:
+        input_dict = input_to_dict(input)
         request_message = mlflow.protos.model_registry_pb2.SearchModelVersions()
         parse_dict(input_dict, request_message)
         return mlflow.server.handlers.search_model_versions_impl(request_message)
 
 
-class MutationType(graphene.ObjectType):
-    mlflow_search_datasets = graphene.Field(MlflowSearchDatasetsResponse, input=MlflowSearchDatasetsInput())
-    mlflow_search_runs = graphene.Field(MlflowSearchRunsResponse, input=MlflowSearchRunsInput())
-
-    def resolve_mlflow_search_datasets(self, info, input):
-        input_dict = vars(input)
+@strawberry.type
+class MutationType:
+    @strawberry.mutation(extensions=[MiddlewareExtension()])
+    def mlflow_search_datasets(self, input: MlflowSearchDatasetsInput | None = None) -> MlflowSearchDatasetsResponse | None:
+        input_dict = input_to_dict(input)
         request_message = mlflow.protos.service_pb2.SearchDatasets()
         parse_dict(input_dict, request_message)
         return mlflow.server.handlers.search_datasets_impl(request_message)
 
-    def resolve_mlflow_search_runs(self, info, input):
-        input_dict = vars(input)
+    @strawberry.mutation(extensions=[MiddlewareExtension()])
+    def mlflow_search_runs(self, input: MlflowSearchRunsInput | None = None) -> MlflowSearchRunsResponse | None:
+        input_dict = input_to_dict(input)
         request_message = mlflow.protos.service_pb2.SearchRuns()
         parse_dict(input_dict, request_message)
         return mlflow.server.handlers.search_runs_impl(request_message)

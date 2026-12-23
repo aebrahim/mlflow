@@ -3240,6 +3240,52 @@ def test_search_runs_graphql(mlflow_client):
     assert json["data"]["mlflowSearchRuns"]["runs"] == expected
 
 
+def test_search_runs_graphql_run_view_type(mlflow_client):
+    experiment_id = mlflow_client.create_experiment("GraphqlRunViewType")
+    active_run = mlflow_client.create_run(experiment_id)
+    deleted_run = mlflow_client.create_run(experiment_id)
+    mlflow_client.delete_run(deleted_run.info.run_id)
+
+    def search_runs(run_view_type):
+        response = requests.post(
+            f"{mlflow_client.tracking_uri}/graphql",
+            json={
+                "query": """
+                    query testQuery($input: MlflowSearchRunsInput) {
+                        mlflowSearchRuns(input: $input) {
+                            runs {
+                                info {
+                                    runId
+                                    status
+                                    startTime
+                                }
+                            }
+                        }
+                    }
+                """,
+                "variables": {
+                    "input": {"experimentIds": [experiment_id], "runViewType": run_view_type}
+                },
+            },
+            headers={"content-type": "application/json; charset=utf-8"},
+        )
+        assert response.status_code == 200
+        json = response.json()
+        assert json["errors"] is None
+        return json["data"]["mlflowSearchRuns"]["runs"]
+
+    assert search_runs("DELETED_ONLY") == [
+        {
+            "info": {
+                "runId": deleted_run.info.run_id,
+                "status": "RUNNING",
+                "startTime": str(deleted_run.info.start_time),
+            }
+        }
+    ]
+    assert [run["info"]["runId"] for run in search_runs("ACTIVE_ONLY")] == [active_run.info.run_id]
+
+
 def test_list_artifacts_graphql(mlflow_client, tmp_path):
     name = "GraphqlTest"
     experiment_id = mlflow_client.create_experiment(name)

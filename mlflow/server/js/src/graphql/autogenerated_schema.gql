@@ -3,21 +3,51 @@
 
 directive @component(name: String!) on QUERY | MUTATION
 
-type Query {
-  mlflowGetExperiment(input: MlflowGetExperimentInput): MlflowGetExperimentResponse
-  mlflowGetMetricHistoryBulkInterval(input: MlflowGetMetricHistoryBulkIntervalInput): MlflowGetMetricHistoryBulkIntervalResponse
-  mlflowGetRun(input: MlflowGetRunInput): MlflowGetRunResponse
-  mlflowListArtifacts(input: MlflowListArtifactsInput): MlflowListArtifactsResponse
-  mlflowSearchModelVersions(input: MlflowSearchModelVersionsInput): MlflowSearchModelVersionsResponse
-
-  """Simple echoing field"""
-  test(inputString: String): Test
-  mlflowSearchRuns(input: MlflowSearchRunsInput): MlflowSearchRunsResponse
+type ApiError {
+  code: String
+  message: String
+  helpUrl: String
+  traceId: String
+  errorDetails: [ErrorDetail]
 }
 
-type MlflowGetExperimentResponse {
-  experiment: MlflowExperiment
-  apiError: ApiError
+type ErrorDetail {
+  field: String
+  message: String
+}
+
+"""
+LongString Scalar type to prevent truncation to max integer in JavaScript.
+"""
+scalar LongString
+
+type MlflowDataset {
+  name: String
+  digest: String
+  sourceType: String
+  source: String
+  schema: String
+  profile: String
+}
+
+type MlflowDatasetInput {
+  tags: [MlflowInputTag!]
+  dataset: MlflowDataset
+}
+
+type MlflowDatasetSummary {
+  experimentId: String
+  name: String
+  digest: String
+  context: String
+}
+
+enum MlflowDeploymentJobConnectionState {
+  DEPLOYMENT_JOB_CONNECTION_STATE_UNSPECIFIED
+  NOT_SET_UP
+  CONNECTED
+  NOT_FOUND
+  REQUIRED_PARAMETERS_CHANGED
 }
 
 type MlflowExperiment {
@@ -32,36 +62,77 @@ type MlflowExperiment {
   workspace: String
 }
 
-"""
-LongString Scalar type to prevent truncation to max integer in JavaScript.
-"""
-scalar LongString
-
 type MlflowExperimentTag {
   key: String
   value: String
 }
 
-type ApiError {
-  code: String
-  message: String
-  helpUrl: String
-  traceId: String
-  errorDetails: [ErrorDetail]
-}
-
-type ErrorDetail {
-  field: String
-  message: String
+type MlflowFileInfo {
+  path: String
+  isDir: Boolean
+  fileSize: LongString
 }
 
 input MlflowGetExperimentInput {
-  experimentId: String
+  experimentId: String = null
+}
+
+type MlflowGetExperimentResponse {
+  experiment: MlflowExperiment
+  apiError: ApiError
+}
+
+input MlflowGetMetricHistoryBulkIntervalInput {
+  runIds: [String] = null
+  metricKey: String = null
+  startStep: Int = null
+  endStep: Int = null
+  maxResults: Int = null
 }
 
 type MlflowGetMetricHistoryBulkIntervalResponse {
   metrics: [MlflowMetricWithRunId!]
   apiError: ApiError
+}
+
+input MlflowGetRunInput {
+  runId: String = null
+  runUuid: String = null
+}
+
+type MlflowGetRunResponse {
+  run: MlflowRunExtension
+  apiError: ApiError
+}
+
+type MlflowInputTag {
+  key: String
+  value: String
+}
+
+input MlflowListArtifactsInput {
+  runId: String = null
+  runUuid: String = null
+  path: String = null
+  pageToken: String = null
+}
+
+type MlflowListArtifactsResponse {
+  rootUri: String
+  files: [MlflowFileInfo!]
+  nextPageToken: String
+  apiError: ApiError
+}
+
+type MlflowMetricExtension {
+  key: String
+  value: Float
+  timestamp: LongString
+  step: LongString
+  datasetName: String
+  datasetDigest: String
+  modelId: String
+  runId: String
 }
 
 type MlflowMetricWithRunId {
@@ -72,17 +143,90 @@ type MlflowMetricWithRunId {
   runId: String
 }
 
-input MlflowGetMetricHistoryBulkIntervalInput {
-  runIds: [String]
-  metricKey: String
-  startStep: Int
-  endStep: Int
-  maxResults: Int
+type MlflowModelInput {
+  modelId: String
 }
 
-type MlflowGetRunResponse {
-  run: MlflowRunExtension
-  apiError: ApiError
+type MlflowModelMetric {
+  key: String
+  value: Float
+  timestamp: LongString
+  step: LongString
+  datasetName: String
+  datasetDigest: String
+  modelId: String
+  runId: String
+}
+
+type MlflowModelOutput {
+  modelId: String
+  step: LongString
+}
+
+type MlflowModelParam {
+  name: String
+  value: String
+}
+
+type MlflowModelVersion {
+  name: String
+  version: String
+  creationTimestamp: LongString
+  lastUpdatedTimestamp: LongString
+  userId: String
+  currentStage: String
+  description: String
+  source: String
+  runId: String
+  status: MlflowModelVersionStatus
+  statusMessage: String
+  tags: [MlflowModelVersionTag!]
+  runLink: String
+  aliases: [String]
+  modelId: String
+  modelParams: [MlflowModelParam!]
+  modelMetrics: [MlflowModelMetric!]
+  deploymentJobState: MlflowModelVersionDeploymentJobState
+}
+
+type MlflowModelVersionDeploymentJobState {
+  jobId: String
+  runId: String
+  jobState: MlflowDeploymentJobConnectionState
+  runState: MlflowModelVersionDeploymentJobStateDeploymentJobRunState
+  currentTaskName: String
+}
+
+enum MlflowModelVersionDeploymentJobStateDeploymentJobRunState {
+  DEPLOYMENT_JOB_RUN_STATE_UNSPECIFIED
+  NO_VALID_DEPLOYMENT_JOB_FOUND
+  RUNNING
+  SUCCEEDED
+  FAILED
+  PENDING
+  APPROVAL
+}
+
+enum MlflowModelVersionStatus {
+  PENDING_REGISTRATION
+  FAILED_REGISTRATION
+  READY
+}
+
+type MlflowModelVersionTag {
+  key: String
+  value: String
+}
+
+type MlflowParam {
+  key: String
+  value: String
+}
+
+type MlflowRunData {
+  metrics: [MlflowMetricExtension!]
+  params: [MlflowParam!]
+  tags: [MlflowRunTag!]
 }
 
 type MlflowRunExtension {
@@ -107,6 +251,15 @@ type MlflowRunInfo {
   lifecycleStage: String
 }
 
+type MlflowRunInputs {
+  datasetInputs: [MlflowDatasetInput!]
+  modelInputs: [MlflowModelInput!]
+}
+
+type MlflowRunOutputs {
+  modelOutputs: [MlflowModelOutput!]
+}
+
 enum MlflowRunStatus {
   RUNNING
   SCHEDULED
@@ -115,167 +268,25 @@ enum MlflowRunStatus {
   KILLED
 }
 
-type MlflowRunData {
-  metrics: [MlflowMetricExtension!]
-  params: [MlflowParam!]
-  tags: [MlflowRunTag!]
-}
-
-type MlflowMetricExtension {
-  key: String
-  value: Float
-  timestamp: LongString
-  step: LongString
-  datasetName: String
-  datasetDigest: String
-  modelId: String
-  runId: String
-}
-
-type MlflowParam {
-  key: String
-  value: String
-}
-
 type MlflowRunTag {
   key: String
   value: String
 }
 
-type MlflowRunInputs {
-  datasetInputs: [MlflowDatasetInput!]
-  modelInputs: [MlflowModelInput!]
+input MlflowSearchDatasetsInput {
+  experimentIds: [String] = null
 }
 
-type MlflowDatasetInput {
-  tags: [MlflowInputTag!]
-  dataset: MlflowDataset
-}
-
-type MlflowInputTag {
-  key: String
-  value: String
-}
-
-type MlflowDataset {
-  name: String
-  digest: String
-  sourceType: String
-  source: String
-  schema: String
-  profile: String
-}
-
-type MlflowModelInput {
-  modelId: String
-}
-
-type MlflowRunOutputs {
-  modelOutputs: [MlflowModelOutput!]
-}
-
-type MlflowModelOutput {
-  modelId: String
-  step: LongString
-}
-
-type MlflowModelVersion {
-  name: String
-  version: String
-  creationTimestamp: LongString
-  lastUpdatedTimestamp: LongString
-  userId: String
-  currentStage: String
-  description: String
-  source: String
-  runId: String
-  status: MlflowModelVersionStatus
-  statusMessage: String
-  tags: [MlflowModelVersionTag!]
-  runLink: String
-  aliases: [String]
-  modelId: String
-  modelParams: [MlflowModelParam!]
-  modelMetrics: [MlflowModelMetric!]
-  deploymentJobState: MlflowModelVersionDeploymentJobState
-}
-
-enum MlflowModelVersionStatus {
-  PENDING_REGISTRATION
-  FAILED_REGISTRATION
-  READY
-}
-
-type MlflowModelVersionTag {
-  key: String
-  value: String
-}
-
-type MlflowModelParam {
-  name: String
-  value: String
-}
-
-type MlflowModelMetric {
-  key: String
-  value: Float
-  timestamp: LongString
-  step: LongString
-  datasetName: String
-  datasetDigest: String
-  modelId: String
-  runId: String
-}
-
-type MlflowModelVersionDeploymentJobState {
-  jobId: String
-  runId: String
-  jobState: MlflowDeploymentJobConnectionState
-  runState: MlflowModelVersionDeploymentJobStateDeploymentJobRunState
-  currentTaskName: String
-}
-
-enum MlflowDeploymentJobConnectionState {
-  DEPLOYMENT_JOB_CONNECTION_STATE_UNSPECIFIED
-  NOT_SET_UP
-  CONNECTED
-  NOT_FOUND
-  REQUIRED_PARAMETERS_CHANGED
-}
-
-enum MlflowModelVersionDeploymentJobStateDeploymentJobRunState {
-  DEPLOYMENT_JOB_RUN_STATE_UNSPECIFIED
-  NO_VALID_DEPLOYMENT_JOB_FOUND
-  RUNNING
-  SUCCEEDED
-  FAILED
-  PENDING
-  APPROVAL
-}
-
-input MlflowGetRunInput {
-  runId: String
-  runUuid: String
-}
-
-type MlflowListArtifactsResponse {
-  rootUri: String
-  files: [MlflowFileInfo!]
-  nextPageToken: String
+type MlflowSearchDatasetsResponse {
+  datasetSummaries: [MlflowDatasetSummary!]
   apiError: ApiError
 }
 
-type MlflowFileInfo {
-  path: String
-  isDir: Boolean
-  fileSize: LongString
-}
-
-input MlflowListArtifactsInput {
-  runId: String
-  runUuid: String
-  path: String
-  pageToken: String
+input MlflowSearchModelVersionsInput {
+  filter: String = null
+  maxResults: LongString = null
+  orderBy: [String] = null
+  pageToken: String = null
 }
 
 type MlflowSearchModelVersionsResponse {
@@ -284,31 +295,19 @@ type MlflowSearchModelVersionsResponse {
   apiError: ApiError
 }
 
-input MlflowSearchModelVersionsInput {
-  filter: String
-  maxResults: LongString
-  orderBy: [String]
-  pageToken: String
-}
-
-type Test {
-  """Echoes the input string"""
-  output: String
+input MlflowSearchRunsInput {
+  experimentIds: [String] = null
+  filter: String = null
+  runViewType: MlflowViewType = null
+  maxResults: Int = null
+  orderBy: [String] = null
+  pageToken: String = null
 }
 
 type MlflowSearchRunsResponse {
   runs: [MlflowRunExtension!]
   nextPageToken: String
   apiError: ApiError
-}
-
-input MlflowSearchRunsInput {
-  experimentIds: [String]
-  filter: String
-  runViewType: MlflowViewType = null
-  maxResults: Int
-  orderBy: [String]
-  pageToken: String
 }
 
 enum MlflowViewType {
@@ -318,27 +317,28 @@ enum MlflowViewType {
 }
 
 type Mutation {
-  mlflowSearchDatasets(input: MlflowSearchDatasetsInput): MlflowSearchDatasetsResponse
-  mlflowSearchRuns(input: MlflowSearchRunsInput): MlflowSearchRunsResponse
+  mlflowSearchDatasets(input: MlflowSearchDatasetsInput = null): MlflowSearchDatasetsResponse
+  mlflowSearchRuns(input: MlflowSearchRunsInput = null): MlflowSearchRunsResponse
 
   """Simple echoing field"""
-  testMutation(inputString: String): TestMutation
+  testMutation(inputString: String = null): TestMutation
 }
 
-type MlflowSearchDatasetsResponse {
-  datasetSummaries: [MlflowDatasetSummary!]
-  apiError: ApiError
+type Query {
+  mlflowGetExperiment(input: MlflowGetExperimentInput = null): MlflowGetExperimentResponse
+  mlflowGetMetricHistoryBulkInterval(input: MlflowGetMetricHistoryBulkIntervalInput = null): MlflowGetMetricHistoryBulkIntervalResponse
+  mlflowGetRun(input: MlflowGetRunInput = null): MlflowGetRunResponse
+  mlflowListArtifacts(input: MlflowListArtifactsInput = null): MlflowListArtifactsResponse
+  mlflowSearchModelVersions(input: MlflowSearchModelVersionsInput = null): MlflowSearchModelVersionsResponse
+
+  """Simple echoing field"""
+  test(inputString: String = null): Test
+  mlflowSearchRuns(input: MlflowSearchRunsInput = null): MlflowSearchRunsResponse
 }
 
-type MlflowDatasetSummary {
-  experimentId: String
-  name: String
-  digest: String
-  context: String
-}
-
-input MlflowSearchDatasetsInput {
-  experimentIds: [String]
+type Test {
+  """Echoes the input string"""
+  output: String
 }
 
 type TestMutation {

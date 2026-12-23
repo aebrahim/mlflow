@@ -1,24 +1,23 @@
-import graphene
-from graphql.language.ast import IntValueNode
+from typing import NewType
+
+import strawberry
+from graphql.language.ast import IntValueNode, ValueNode
+
+LongString = NewType("LongString", str)
 
 
-class LongString(graphene.Scalar):
-    """
-    LongString Scalar type to prevent truncation to max integer in JavaScript.
-    """
+def _parse_literal(node: ValueNode, variables: dict[str, object] | None = None) -> int | None:
+    if isinstance(node, IntValueNode):
+        return int(node.value)
+    return None
 
-    description = "Long converted to string to prevent truncation to max integer in JavaScript"
 
-    @staticmethod
-    def serialize(long):
-        return str(long)
-
-    @staticmethod
-    def parse_literal(node):
-        if isinstance(node, IntValueNode):
-            return int(node.value)
-        return None
-
-    @staticmethod
-    def parse_value(value):
-        return int(value)
+SCALAR_MAP = {
+    LongString: strawberry.scalar(
+        name="LongString",
+        description="LongString Scalar type to prevent truncation to max integer in JavaScript.",
+        serialize=str,
+        parse_value=int,
+        parse_literal=_parse_literal,
+    ),
+}
